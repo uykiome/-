@@ -1,0 +1,5 @@
+<?php require 'inc.php';$c=strtoupper(trim($_GET['code']??''));$k=null;
+if($c){$s=$db->prepare('SELECT t.*,e.title,s.starts_at,v.name venue,x.name sector FROM tickets t JOIN sessions s ON s.id=t.session_id JOIN events e ON e.id=s.event_id JOIN venues v ON v.id=s.venue_id JOIN sectors x ON x.id=t.sector_id WHERE t.code=?');$s->execute([$c]);$k=$s->fetch();}
+head(t('verify'));?><div class="box"><h1 class="title"><?=t('verify')?></h1><form class="inline"><input name="code" value="<?=h($c)?>" placeholder="CODE" required><button class="btn">OK</button></form>
+<?php if($c&&$k): ?><p class="<?=$k['status']=='valid'?'ok':'err'?>"><b><?=t('st_'.($k['status']=='valid'?'valid':'used'))?></b> <?=h($k['used_at'])?></p><p><?=h($k['title'])?>, <?=h($k['starts_at'])?>, <?=h($k['venue'])?>, <?=h($k['sector'])?> <?=$k['seat_row'].$k['seat_no']?></p><p><?=t('tk_t')?>: <b><?=t($k['ticket_type']??'adult')?></b> · <?=t('total')?>: <b><?=money((int)($k['price']??0))?> <?=t('cur')?></b></p>
+<?php elseif($c): ?><p class="err"><?=t('none')?></p><?php endif ?></div><?php foot();

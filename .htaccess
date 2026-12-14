@@ -1,0 +1,6 @@
+<FilesMatch "\.(log|sql|env|md)$">
+Require all denied
+</FilesMatch>
+<FilesMatch "^(db|create_admin|maintenance|seed|venue_data|import_movies|mail_service)\.php$">
+Require all denied
+</FilesMatch>

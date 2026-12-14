@@ -1,0 +1,19 @@
+<?php require 'inc.php';
+if(empty($_SESSION['u'])){$_SESSION['next']='mytickets.php';header('Location: auth.php');exit;}
+$u=$_SESSION['u'];
+$q=$db->prepare("SELECT t.*,e.title,e.title_ru,e.title_kk,e.poster,e.backdrop,e.id eid,s.starts_at,v.name venue,v.address,v.city,x.name sector FROM tickets t JOIN sessions s ON s.id=t.session_id JOIN venues v ON v.id=s.venue_id JOIN sectors x ON x.id=t.sector_id JOIN events e ON e.id=s.event_id WHERE t.user_id=? ORDER BY s.starts_at DESC,t.id DESC");
+$q->execute([$u['id']]);$all=$q->fetchAll();$now=date('Y-m-d H:i:s');
+$active=array_values(array_filter($all,fn($x)=>$x['status']==='valid' && $x['starts_at']>=$now));
+$history=array_values(array_filter($all,fn($x)=>$x['status']!=='valid' || $x['starts_at']<$now));
+function ticket_card($x,$past=false){ ?>
+<article class="myticket-card"><div class="myticket-art" style="<?=!empty($x['backdrop'])?'background-image:url('.h($x['backdrop']).')':(!empty($x['poster'])?'background-image:url('.h($x['poster']).')':'')?>"></div><div class="myticket-info">
+<div class="myticket-top"><span class="eyebrow"><?=h(date('d.m.Y · H:i',strtotime($x['starts_at'])))?></span><span class="ticket-state <?=$past?'past':'active'?>"><?=$past?tr3('Өткен','Прошедший','Past'):tr3('Белсенді','Активный','Active')?></span></div>
+<h3><?=h(tx($x,'title'))?></h3><p><?=h($x['venue'])?> · <?=h($x['city'])?></p><p><?=h($x['address'])?> · <?=h(secn($x['sector']))?>, <?=t('row')?> <?=$x['seat_row']?>, <?=t('seat')?> <?=$x['seat_no']?></p>
+<div class="myticket-actions"><code><?=h($x['code'])?></code><a class="btn small" href="ticket.php?code=<?=urlencode($x['code'])?>">QR / <?=t('pdf')?></a><?php if($past): ?><a class="text-link" href="event.php?id=<?=(int)$x['eid']?>"><?=t('rev')?></a><?php endif ?></div></div></article>
+<?php } ?>
+<?php head(t('my')); ?><section class="mytickets-page">
+<div class="mytickets-heading"><div><p class="eyebrow">NOVA EVENTS · PERSONAL CABINET</p><h1><?=t('my')?></h1><p class="muted"><?=tr3('Барлық сатып алынған билеттеріңіз бір жерде.','Все купленные билеты в одном месте.','All purchased tickets in one place.')?> </p></div><a class="ghost" href="account.php"><?=t('profile')?></a></div>
+<div class="mytickets-tabs"><a class="on" href="#active"><?=tr3('Белсенді билеттер','Активные билеты','Active tickets')?> <b><?=count($active)?></b></a><a href="#history"><?=tr3('Тарих','История','History')?> <b><?=count($history)?></b></a></div>
+<section id="active"><h2><?=tr3('Белсенді билеттер','Активные билеты','Active tickets')?> </h2><?php if($active): ?><div class="mytickets-list"><?php foreach($active as $x)ticket_card($x,false); ?></div><?php else: ?><div class="ticket-empty"><b><?=tr3('Белсенді билеттер жоқ','Нет активных билетов','No active tickets')?> </b><p><?=tr3('Алдағы іс-шараны таңдап, жаңа әсерлерге билет алыңыз.','Выберите предстоящее событие и купите билет.','Choose an upcoming event and buy a ticket.')?> </p><a class="btn" href="index.php?all=1"><?=tr3('Афишаға өту','Перейти к афише','Explore events')?> </a></div><?php endif ?></section>
+<section id="history"><h2><?=tr3('Сатып алу тарихы','История покупок','Purchase history')?> </h2><?php if($history): ?><div class="mytickets-list"><?php foreach($history as $x)ticket_card($x,true); ?></div><?php else: ?><div class="ticket-empty"><b><?=tr3('Әзірге тарих бос','История пока пуста','No history yet')?> </b><p><?=tr3('Өткен іс-шараларға арналған билеттер осы жерде сақталады.','Здесь сохраняются билеты прошедших мероприятий.','Past event tickets appear here.')?> </p></div><?php endif ?></section>
+</section><?php foot(); ?>
